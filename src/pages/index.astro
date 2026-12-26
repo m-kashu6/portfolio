@@ -1,75 +1,94 @@
 ---
-import Welcome from "../components/Welcome.astro";
 import Layout from "../layouts/Layout.astro";
 import { getBlogs } from "../libs/microcms";
+import { parseTitle, countCategories } from "../libs/category";
 
-// MicroCMS呼び出し
-const response = await getBlogs({ fields: ["id", "title", "image"] });
+const response = await getBlogs({ fields: ["id", "title", "image"], limit: 100 });
+const items = response.contents.map((blog: any, i: number) => ({
+  id: blog.id,
+  image: blog.image,
+  no: String(i + 1).padStart(2, "0"),
+  ...parseTitle(blog.title),
+}));
+const categories = countCategories(response.contents.map((b: any) => b.title));
+const MAIL = "2018casmakikashu@gmail.com";
 ---
-<link rel="stylesheet" href="/style/common.css" />
 
-<Layout title="maki-k-codestock">
+<Layout title="Code Stock — Maki Kashu" path="/">
+  <main class="cs-main">
+    <section class="cs-hero cs-container">
+      <p class="cs-eyebrow">N° 001 · Code Stock</p>
+      <h1 class="cs-hero__ttl">CODE <span>STOCK</span></h1>
 
-  <header class="header">
-    <h1 class="header__name">
-      <a class="header__name-link" href="/">MAKI KASHU</a>
-    </h1>
-    <nav class="header__nav">
+      <p class="cs-hero__lead">案件や学習の中で書いたコードのストックです。<br />各ページでデモと HTML / CSS / JS をそのまま確認できます。</p>
+      <p class="cs-hero__note">Demo is designed for desktop view</p>
 
-      <ul class="nav-list">
-        <li class="nav-list__item">
-          <a class="nav-list__link" href="#anchor-contact">contact</a>
-        </li>
-      </ul>
-      <!-- nav-list -->
-    </nav>
-
-    </header>
-    <!-- header -->
-
-  <main class="main">
-    <div class="container">
-      <h2 class="container__ttl js-fadein">CODE STOCK</h2>
-      <p class="container__txt js-fadein">案件で使用したコードのストックです。Astroを使って初めてWebページを作成しました。<br>会社都合でサイトを掲載できないため、使用したコードを下記にいくつか記載しました。<br>現在はあくまでPCで見た想定でコードを載せていますが、基本はレスポンシブサイトを作成しておりました。</p>
-      <ul class="container__list">
+      <div class="cs-filter" role="group" aria-label="カテゴリで絞り込む">
+        <button type="button" class="cs-filter__btn" data-filter="all" aria-pressed="true">
+          All <span class="cs-filter__count">{items.length}</span>
+        </button>
         {
-          response.contents.map((blog: any) => (
-            <li class="container__list-item js-fadein">
-              <a class="container__list-link" href={blog.id}>
-                <span class="container__list-img">
-                  {blog.image?.url && (
-                    <img src={blog.image.url} alt={blog.title} />
+          categories.map((cat) => (
+            <button
+              type="button"
+              class="cs-filter__btn"
+              data-filter={cat.key}
+              aria-pressed="false"
+            >
+              {cat.label} <span class="cs-filter__count">{cat.count}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <ul class="cs-list">
+        {
+          items.map((item) => (
+            <li class="cs-list__item js-fadein" data-category={item.key}>
+              <a class="cs-card" href={`/${item.id}/`}>
+                <figure class="cs-card__thumb">
+                  {item.image?.url && (
+                    <img
+                      src={item.image.url}
+                      alt=""
+                      width={item.image.width}
+                      height={item.image.height}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   )}
-                </span>
-                <span class="container__list-ttl">{blog.title}</span>
+                </figure>
+
+                <div class="cs-card__body">
+                  <p class="cs-card__meta">
+                    <span>N° {item.no}</span>
+                    <span class="cs-card__chip">{item.label}</span>
+                  </p>
+                  <h2 class="cs-card__ttl">{item.title}</h2>
+                  <p class="cs-card__foot">
+                    <span>View demo</span>
+                    <span class="cs-card__arrow">→</span>
+                  </p>
+                </div>
               </a>
             </li>
           ))
         }
       </ul>
 
-      <div id="anchor-contact" class="contact">
-        <h2 class="contact__ttl">CONTACT</h2>
-        <span class="contact__mail">
-          <a href="mailto:2018casmakikashu@gmail.com" class="contact__link">2018casmakikashu@gmail.com</a>
-        </span>
+      <p class="cs-empty" data-empty hidden>該当するコードがありません。</p>
+    </section>
+
+    <section class="cs-contact" id="contact">
+      <div class="cs-container">
+        <p class="cs-eyebrow">N° 002 · Contact</p>
+        <h2 class="cs-contact__ttl">LET&rsquo;S TALK.</h2>
+        <p class="cs-contact__txt">単発の修正や部分的な実装のご相談も受けています。<br />対象ページのURLと、直したい箇所を書き添えてご連絡ください。</p>
+        <a class="cs-btn" href={`mailto:${MAIL}`}>
+          <span>メールで相談する</span>
+          <span class="cs-btn__arrow">→</span>
+        </a>
       </div>
-      <!-- contact -->
-
-    </div>
-    <!-- container -->
-
+    </section>
   </main>
-  <footer class="footer">
-    <p class="copylight">
-    <small>@2025 maki.k</small>
-  </p>
-  </footer>
 </Layout>
-
-<!-- JS -->
-<script type="module" src="/scripts/common.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-
-
-

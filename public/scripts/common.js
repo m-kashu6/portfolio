@@ -1,148 +1,118 @@
-/**
- * スムーススクロールを初期化し、指定されたトリガー要素がクリックされたときにスクロールを実行します。
- * @function
- * @name initSmoothScroll
- * @returns {void}
- */
-document.addEventListener('DOMContentLoaded', function () {
-    'use strict';
+/* =========================================================
+   Code Stock — common.js
+   1. ページ内リンクのスムーススクロール
+   2. スクロールでフェードイン
+   3. 一覧のカテゴリ絞り込み
+   4. ページトップボタン
+   ========================================================= */
 
-    const trigger = document.querySelectorAll('a[href^="#"]'); //トリガー要素
+(() => {
+  "use strict";
 
-    for (let i = 0; i < trigger.length; i++) {
-        trigger[i].addEventListener('click', function (e) {
-            e.preventDefault();
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-            const href = this.getAttribute('href'); // href値
-            let scrollPos; //スムーススクロールする位置
-
-            if (href === '#') {
-                scrollPos = 0;
-            } else {
-                const target = document.getElementById(href.replace('#', '')); // ターゲット要素
-                if (target == null) return;
-                const targetY = target.getBoundingClientRect().top, // ターゲット要素の垂直位置
-                    currentY = window.pageYOffset; // スクロール量
-
-                scrollPos = targetY + currentY;
-            }
-
-            window.scrollTo({
-                top: scrollPos,
-                behavior: 'smooth'
-            });
+  /* ---------- 1. スムーススクロール ---------- */
+  const initSmoothScroll = () => {
+    document.querySelectorAll('a[href^="#"]').forEach((trigger) => {
+      trigger.addEventListener("click", (e) => {
+        const href = trigger.getAttribute("href");
+        if (!href || href === "#") return;
+        const target = document.getElementById(href.slice(1));
+        if (!target) return;
+        e.preventDefault();
+        window.scrollTo({
+          top: target.getBoundingClientRect().top + window.scrollY,
+          behavior: prefersReduced ? "auto" : "smooth",
         });
-    }
-});
+      });
+    });
+  };
 
+  /* ---------- 2. フェードイン ---------- */
+  const initFadeIn = () => {
+    const targets = document.querySelectorAll(".js-fadein");
+    if (!targets.length) return;
 
-// 自動ハイライトを有効にする
-document.addEventListener("DOMContentLoaded", function () {
-Prism.highlightAll();
-});
-
-
-/**
- * スクロールでフェードイン
- * @function
- */
-window.addEventListener('load', () => {
-    'use strict';
-
-    function scrollAddClass(
-        targetElm, //ターゲット要素
-        activeClass, //付与するクラス
-        optionRootMargin, //optionのrootMargin
-        optionThreshold //optionのthreshold
-    ) {
-        const targets = document.querySelectorAll(targetElm);
-
-        // Intersection Observerのオプション
-        const options = {
-            rootMargin: optionRootMargin,
-            threshold: optionThreshold
-        };
-
-        // Intersection Observerのインスタンス生成
-        const observer = new IntersectionObserver(callback, options);
-
-        // callback
-        function callback(entries) {
-            entries.forEach((entry, index) => {
-                const target = entry.target;
-                const delay = index * 100;
-
-                if (entry.isIntersecting) {
-                    setTimeout(() => {
-                        target.classList.add(activeClass);
-                        observer.unobserve(target); //対象要素の監視を停止
-                    }, delay);
-                }
-            });
-        }
-
-        // 対象を監視
-        for (const target of targets) {
-            observer.observe(target);
-        }
+    if (prefersReduced || !("IntersectionObserver" in window)) {
+      targets.forEach((el) => el.classList.add("is-active"));
+      return;
     }
 
-    // 例：対象要素が画面下から20%の位置に到達したらクラス付与
-    scrollAddClass('.js-fadein', 'is-active', '0px 0px -20%', 0); //フェードイン
-    scrollAddClass('.js-fadein-up', 'is-active', '0px 0px -20%', 0); //フェードインアップ
-    scrollAddClass('.js-slidein-to-left', 'is-active', '0px 0px -20%', 0); //左にスライドイン
-    scrollAddClass('.js-slidein-to-right', 'is-active', '0px 0px -20%', 0); //右にスライドイン
-});
-
-
-/* ---------------------------------------------
-*   フェードイン
---------------------------------------------- */
-window.addEventListener('load', () => {
-    'use strict';
-
-    function scrollAddClass(
-        targetElm, // ターゲット要素
-        activeClass, // 付与するクラス
-        optionRootMargin, // optionのrootMargin
-        optionThreshold, // optionのthreshold
-        delayBase = 0 // 遅延間隔（デフォルト300ms）
-    ) {
-        const targets = document.querySelectorAll(targetElm);
-
-        // Intersection Observerのオプション
-        const options = {
-            rootMargin: optionRootMargin,
-            threshold: optionThreshold
-        };
-
-        // Intersection Observerのインスタンス生成
-        const observer = new IntersectionObserver(callback, options);
-
-        // callback
-        function callback(entries) {
-            entries.forEach((entry) => {
-                const target = entry.target;
-
-                if (entry.isIntersecting) {
-                    // 同じ位置に複数の要素がある場合でも、順番に表示
-                    const siblings = [...targets]; // すべてのターゲットを配列化
-                    const index = siblings.indexOf(target); // 現在の要素のインデックス
-                    const delay = index * delayBase; // 遅延をインデックスに基づいて計算
-
-                    setTimeout(() => {
-                        target.classList.add(activeClass);
-                        observer.unobserve(target); // 対象要素の監視を停止
-                    }, delay);
-                }
-            });
-        }
-
-        // 対象を監視
-        targets.forEach((target) => {
-            observer.observe(target);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry, i) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          window.setTimeout(() => el.classList.add("is-active"), i * 80);
+          observer.unobserve(el);
         });
-    }
-    
-    scrollAddClass('.js-blur-spot', 'is-active', '0px 0px -20%', 0); //ぼかしanime
-});
+      },
+      { rootMargin: "0px 0px -15%", threshold: 0 }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+  };
+
+  /* ---------- 3. カテゴリ絞り込み ---------- */
+  const initFilter = () => {
+    const buttons = document.querySelectorAll("[data-filter]");
+    const items = document.querySelectorAll("[data-category]");
+    const empty = document.querySelector("[data-empty]");
+    if (!buttons.length || !items.length) return;
+
+    const apply = (value) => {
+      let shown = 0;
+      items.forEach((item) => {
+        const match = value === "all" || item.dataset.category === value;
+        item.hidden = !match;
+        if (match) shown += 1;
+      });
+      buttons.forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.filter === value));
+      });
+      if (empty) empty.hidden = shown > 0;
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => apply(btn.dataset.filter));
+    });
+
+    apply("all");
+  };
+
+  /* ---------- 4. ページトップ ---------- */
+  const initToTop = () => {
+    const btn = document.querySelector(".cs-totop");
+    if (!btn) return;
+
+    const update = () => {
+      btn.classList.toggle("is-visible", window.scrollY > 400);
+    };
+
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+
+    btn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+    });
+  };
+
+  /* ---------- 5. シンタックスハイライト ---------- */
+  const initPrism = () => {
+    if (typeof window.Prism !== "undefined") window.Prism.highlightAll();
+  };
+
+  const init = () => {
+    initSmoothScroll();
+    initFadeIn();
+    initFilter();
+    initToTop();
+    initPrism();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

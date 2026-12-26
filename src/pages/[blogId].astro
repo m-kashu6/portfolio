@@ -1,109 +1,93 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { getBlogsDetail, getBlogs } from "../libs/microcms";
+import { parseTitle } from "../libs/category";
 
 export async function getStaticPaths() {
-  const response = await getBlogs({ fields: ["id"] });
+  const response = await getBlogs({ fields: ["id"], limit: 100 });
   return response.contents.map((blog: any) => ({
-    params: {
-      blogId: blog.id,
-    },
+    params: { blogId: blog.id },
   }));
 }
 
 const { blogId } = Astro.params;
 const blog = await getBlogsDetail(blogId as string);
+const { label, title } = parseTitle(blog.title);
+
+const published = new Date(blog.publishedAt).toLocaleDateString("ja-JP", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const codeBlocks = [
+  { label: "HTML", lang: "language-markup", body: blog.code },
+  { label: "CSS", lang: "language-css", body: blog.css },
+  { label: "JS", lang: "language-javascript", body: blog.js },
+]
+  .filter((b) => b.body)
+  .map((b) => ({ ...b, lines: String(b.body).trim().split("\n").length }));
 ---
-<!-- css -->
-<link rel="stylesheet" href="/style/common.css" />
 
-<Layout title="Blog Detail">
+<Layout
+  title={`${title} — Code Stock`}
+  description={`${label} のコード例。デモと HTML / CSS / JS を掲載しています。`}
+  path={`/${blogId}/`}
+>
+  <main class="cs-main cs-detail cs-container">
+    <a class="cs-back" href="/"><span class="cs-back__arrow">←</span> 一覧に戻る</a>
 
-  <header class="header">
-    <h1 class="header__name">
-      <a class="header__name-link" href="/">MAKI KASHU</a>
-    </h1>
-    <nav class="header__nav">
+    <p class="cs-detail__meta">
+      <span class="cs-detail__chip">{label}</span>
+      <span>Published {published}</span>
+    </p>
 
-      <ul class="nav-list">
-        <li class="nav-list__item">
-          <a class="nav-list__link" href="/#anchor-contact">contact</a>
-        </li>
-      </ul>
-      <!-- nav-list -->
+    <h1 class="cs-detail__ttl">{title}</h1>
 
-    </nav>
+    {blog.content && <div class="cs-rich" set:html={blog.content} />}
 
-  </header>
-  <!-- header -->
+    {
+      blog.demo && (
+        <section class="cs-block">
+          <h2 class="cs-block__ttl">Demo</h2>
+          <div class="cs-demo" set:html={blog.demo} />
+        </section>
+      )
+    }
 
-  <main class="main">
-    <h2 class="ttl">{blog.title}</h2>
-    <p class="date">公開日時:{new Date(blog.publishedAt).toLocaleString()}</p>
-    <div set:html={blog.content} />
+    {
+      codeBlocks.length > 0 && (
+        <section class="cs-block">
+          <h2 class="cs-block__ttl">Code</h2>
+          {codeBlocks.map((block, i) => (
+            <details class="cs-code" open={i === 0}>
+              <summary class="cs-code__summary">
+                <span>{block.label}</span>
+                <span class="cs-code__lines">{block.lines} lines</span>
+              </summary>
+              <pre><code class={block.lang}>{block.body}</code></pre>
+            </details>
+          ))}
+        </section>
+      )
+    }
 
-    <!-- ✅ デモHTMLがあるときだけ表示 -->
-    {blog.demo && (
-      <section class="section-demo section">
-        <h2 class="ttl">Demo</h2>
-        <div class="demo-area" set:html={blog.demo} />
-      </section>
-    )}
-
-    <!-- コードの表示部分 -->
-    {blog.code && (
-      <section class="section">
-        <h2 class="ttl">HTML</h2>
-        <pre class="section__container"><code class="language-html">{blog.code}</code></pre>
-      </section>
-    )}
-
-    <!-- ✅ CSSがあるときだけ適用 -->
-    {blog.css && (
-      // <style set:html={blog.css}></style>
-      <section class="section">
-        <h2 class="ttl">CSS</h2>
-        <pre class="section__container"><code class="language-css">{blog.css}</code></pre>
-      </section>
-    )}
-
-    <!-- ✅ JSがあるときだけ実行 -->
-    {blog.js && (
-    // <pre><code class="language-css">{blog.css}</code></pre>
-      <section class="section">
-        <h2 class="ttl">JS</h2>
-        <pre class="section__container"><code class="language-js">{blog.js}</code></pre>
-      </section>
-    )}
-
-
-    <!-- 🎯 Splideスライダー表示エリア -->
-    <!-- <section class="splide-wrapper">
-      <div class="splide" set:html={blog.demo}></div>
-    </section> -->
-
+    <p class="cs-block">
+      <a class="cs-back" href="/"><span class="cs-back__arrow">←</span> 一覧に戻る</a>
+    </p>
   </main>
-
 </Layout>
 
-<!-- PrismのCSS -->
-<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet" />
+<script
+  is:inline
+  defer
+  src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 
-<!-- PrismのJS（順番に注意 & deferを付ける）-->
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
-
-<!-- Prism 自動ハイライト -->
-<script defer>
-  document.addEventListener("DOMContentLoaded", function () {
-    Prism.highlightAll();
-  });
-</script>
-
-<!-- あなたの共通JS -->
-<script type="module" src="/scripts/common.js" defer></script>
-
-<!-- Splide CSS / JS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css" />
-<script src="https://cdnjs.cloudflare.com/ajax/libs/splidejs/4.1.4/js/splide.min.js" defer></script>
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css"
+/>
+<script
+  is:inline
+  defer
+  src="https://cdnjs.cloudflare.com/ajax/libs/splidejs/4.1.4/js/splide.min.js"></script>
